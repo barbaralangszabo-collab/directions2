@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A1 English Directions Quiz</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font -->
+    <style>
+        @import url('https://fonts.fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fbfc; /* Very light, soft blue background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .card-shadow {
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        }
+        .button-primary {
+            transition: all 0.15s ease-in-out;
+        }
+        .button-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(45, 55, 72, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Content Card -->
+    <div id="app-container" class="w-full max-w-lg mx-4 p-6 sm:p-8 bg-white rounded-2xl card-shadow transform transition duration-500 ease-in-out">
+
+        <!-- Reverted header color to soft sky blue -->
+        <h1 class="text-3xl font-extrabold text-center text-sky-600 mb-4">A1 Directions Multiple Choice</h1>
+        <p class="text-center text-sm text-gray-500 mb-6">Read the clues (explanation/context/image) and select the correct phrase.</p>
+
+        <!-- Content Area -->
+        <div class="text-center">
+            
+            <!-- Question Count -->
+            <p id="question-count" class="text-sm text-gray-500 mb-4 font-semibold"></p>
+
+            <!-- Graphic Illustration Area - Reverted to soft sky blue colors -->
+            <div id="graphic-area" class="w-full h-40 flex justify-center items-center bg-sky-50 rounded-xl mb-6 p-4 border-2 border-sky-200">
+                <!-- SVG/Icon color reverted -->
+                <svg id="main-icon" class="w-28 h-28 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </div>
+
+            <!-- Question/Phrase Text -->
+            <p id="phrase-text" class="text-2xl font-black text-gray-800 mb-2 min-h-[2rem]">
+                <!-- Question will be injected here -->
+            </p>
+
+            <!-- Simple Explanation Clue - Reverted color -->
+            <p id="explanation-text" class="text-xl font-medium text-sky-500 mb-4 min-h-[3rem]">
+                <!-- Explanation will be injected here -->
+            </p>
+             <!-- Contextual Sentence Clue (The Gap) -->
+            <p id="context-sentence" class="text-lg text-gray-600 italic mb-6 min-h-[4rem] p-2 bg-gray-100 rounded-lg">
+                <!-- Context sentence with gap will be injected here -->
+            </p>
+            
+            <!-- Multiple Choice Options -->
+            <div id="options-container" class="grid grid-cols-2 gap-4 mb-4">
+                <!-- Option buttons will be injected here -->
+            </div>
+
+            <!-- Feedback Message -->
+            <p id="feedback-message" class="text-xl font-bold mb-4 min-h-[1.5rem]"></p>
+
+            <!-- Navigation Buttons - Gray (Previous) and Sky Blue (Next) -->
+            <div class="flex justify-between space-x-4">
+                <button id="prev-btn" class="flex-1 py-3 px-6 bg-gray-300 hover:bg-gray-400 text-gray-700 font-bold rounded-xl button-primary disabled:opacity-50" disabled>
+                    &#9664; Previous
+                </button>
+                <button id="next-btn" class="flex-1 py-3 px-6 bg-sky-400 hover:bg-sky-500 text-white font-bold rounded-xl button-primary" disabled>
+                    Next &#9654;
+                </button>
+            </div>
+        </div>
+
+        <!-- System Info (Required) -->
+        <div id="system-info" class="mt-4 text-xs text-center text-gray-400">
+            <!-- Auth status will be displayed here -->
+        </div>
+
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+        let userId = 'loading...';
+
+        // Initialize Firebase and Authenticate
+        async function initializeAndAuthenticate() {
+            try {
+                if (Object.keys(firebaseConfig).length > 0) {
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    userId = auth.currentUser?.uid || 'anonymous';
+                    document.getElementById('system-info').textContent = `User ID: ${userId} | App ID: ${appId}`;
+                } else {
+                    document.getElementById('system-info').textContent = 'Firebase not configured. Running offline.';
+                }
+            } catch (error) {
+                console.error("Firebase initialization or authentication failed:", error);
+                document.getElementById('system-info').textContent = 'Auth Failed. Check console.';
+            }
+        }
+
+        // --- App Logic Start ---
+
+        // The list of phrases with simple SVG paths for illustration and a new contextual sentence
+        const phrases = [
+            {
+                phrase: "GO STRAIGHT",
+                explanation: "Walk forward. Do not turn.",
+                context: "Please **go straight** for two minutes. The shop is there.",
+                iconPath: "M12 19V5m0 0l-4 4m4-4l4 4" // Up arrow
+            },
+            {
+                phrase: "TURN LEFT / TURN RIGHT",
+                explanation: "Change your direction.",
+                context: "At the bank, **turn right**. Do not **turn left**.",
+                iconPath: "M10 19l-7-7m0 0l7-7m-7 7h18" // Left arrow (Used for both)
+            },
+            {
+                phrase: "AT THE CORNER",
+                explanation: "Where two streets meet.",
+                context: "The café is **at the corner** of the big street and the small street.",
+                // Street corner icon
+                iconPath: "M3 3h18M3 21h18M3 3v18M21 3v18M12 12a2 2 0 11-4 0 2 2 0 014 0z"
+            },
+            {
+                phrase: "AT THE CORNER OF OXFORD STREET AND FLOWER STREET",
+                explanation: "A specific place where two named streets meet.",
+                context: "The museum is **at the corner of Oxford Street and Flower Street**.",
+                iconPath: "M3 3h18M3 21h18M3 3v18M21 3v18M12 12a2 2 0 11-4 0 2 2 0 014 0z"
+            },
+            {
+                phrase: "BETWEEN",
+                explanation: "In the middle of two things (A and C).",
+                context: "The market is **between** the hospital and the police station.",
+                // Two items with something between them
+                iconPath: "M5 8h4m6 0h4M9 8v8m6-8v8M9 8H5a2 2 0 00-2 2v4a2 2 0 002 2h4M15 8h4a2 2 0 012 2v4a2 2 0 01-2 2h-4"
+            },
+            {
+                phrase: "WALK AS FAR AS THE CHURCH",
+                explanation: "Walk until you reach the church.",
+                context: "**Walk as far as the church**, then stop and wait for me.",
+                // Person walking toward a church icon
+                iconPath: "M10 10H4M16 10H4m12 0l-4-4-4 4m8 0v7a2 2 0 01-2 2H6a2 2 0 01-2-2v-7m4-4h4m-2 0V3m2 7h4M12 18l4 4"
+            },
+            {
+                phrase: "IT IS THE FIRST STREET ON THE LEFT",
+                explanation: "Turn left at the next street.",
+                context: "The library is on the street after the traffic light. **It is the first street on the left**.",
+                // Map with highlighted left turn
+                iconPath: "M4 17h16M4 7h16M12 7v10m-8 0v-4a2 2 0 012-2h4M12 17h4a2 2 0 002-2v-4"
+            },
+            {
+                phrase: "WALK PAST THE PARK",
+                explanation: "Go next to the park (do not stop).",
+                context: "**Walk past the park**, and the house is on the right.",
+                // Person walking past a tree
+                iconPath: "M17 18a2 2 0 002-2V8l-4 4-2-3-4 4-3-3-3 3v8h14zm-5 4v-2"
+            },
+            {
+                phrase: "WALK ACROSS THE STREET",
+                explanation: "Go from one side to the other (like a zebra).",
+                context: "Please **walk across the street** carefully. Look left and right!",
+                // Crosswalk
+                iconPath: "M12 21V3m-4 18V3m8 18V3M17 9h4m-4 6h4m-4-12h4m-4 18h4M3 9h4M3 15h4M3 3h4M3 21h4"
+            },
+            {
+                phrase: "WALK OVER THE BRIDGE",
+                explanation: "Walk on the bridge (on top of water or road).",
+                context: "You need to **walk over the bridge** to reach the island.",
+                // Bridge arch
+                iconPath: "M2 13s3.9 3 10 3 10-3 10-3M4 17h16M4 21h16M2 13V9a1 1 0 011-1h18a1 1 0 011 1v4"
+            },
+            {
+                phrase: "WALK THROUGH THE PARK",
+                explanation: "Enter the park and exit the other side.",
+                context: "It is faster to **walk through the park** to get to school.",
+                // Person walking through a gate/arch
+                iconPath: "M12 18V6m0 12l-4-4m4 4l4-4m-4 4v2a2 2 0 002-2H10a2 2 0 002 2zM5 21v-4a2 2 0 012-2h10a2 2 0 012 2v4"
+            },
+            {
+                phrase: "WALK ALONG THE STREET / THE BANK OF THE RIVER",
+                explanation: "Follow the street/river, next to it.",
+                context: "Let's **walk along the bank of the river** and look at the boats.",
+                // Street next to water
+                iconPath: "M2 15h20M2 18h20M7 15l-3-3-3 3M17 15l3-3 3 3M12 2v13M12 2l-3 3 3 3 3-3-3-3z"
+            },
+            // Note: The original list had "GO STRAIGHT" twice. I will keep it for the exercise diversity.
+            {
+                phrase: "EXCUSE ME, WHERE IS THE BANK?",
+                explanation: "How to ask a person for help to find a place.",
+                context: "**Excuse me, where is the bank?** I need some money.",
+                // Two people talking with a question mark
+                iconPath: "M12 21v-2m0-4v-2m0-4V7m4 0a4 4 0 10-8 0m8 0a4 4 0 01-8 0m8 0h4m-4 0H8m4-4v-2a2 2 0 012-2h4a2 2 0 012 2v8a2 2 0 01-2 2h-4a2 2 0 01-2-2v-2"
+            },
+            {
+                phrase: "TAKE THE TUBE/UNDERGROUND",
+                explanation: "Use the subway/train system.",
+                context: "It is very fast to **take the tube** in London.",
+                // Subway train icon
+                iconPath: "M18 10a8 8 0 10-16 0m16 0A8 8 0 0112 18zM12 4v16m0-12v8M16 12l-4-4-4 4"
+            },
+            {
+                phrase: "GET ON / GET OFF",
+                explanation: "Enter / Exit a bus or train.",
+                context: "Please **get on** the bus now! We must **get off** at the next stop.",
+                // Two people, one entering, one exiting a box
+                iconPath: "M15 8a2 2 0 10-4 0m4 0a2 2 0 01-4 0zM12 18v-6h4M12 18l-4-4-2 2m6-6l4 4 2-2M7 6h10a2 2 0 012 2v8a2 2 0 01-2 2H7a2 2 0 01-2-2V8a2 2 0 012-2z"
+            },
+            {
+                phrase: "AT WATERLOO STATION",
+                explanation: "The place where you stop the train.",
+                context: "We must meet **at Waterloo Station** at 3 o'clock.",
+                // Station/Stop sign
+                iconPath: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"
+            },
+            {
+                phrase: "CHANGE TO THE BLACK LINE",
+                explanation: "Go from one train line to a different one.",
+                context: "At this stop, you need to **change to the Black Line** to go north.",
+                // Intersecting lines
+                iconPath: "M3 6h18M3 18h18M12 3v18M12 3l4 4-4 4-4-4 4-4z"
+            },
+            {
+                phrase: "THERE IS NO CINEMA",
+                explanation: "The cinema is not here. It is missing.",
+                context: "I am sorry, **there is no cinema** on this street.",
+                // Building with a cross
+                iconPath: "M6 21V8a2 2 0 012-2h8a2 2 0 012 2v13M10 12h4m-4 4h4m-4-8h4M3 3l18 18M3 18l18-18"
+            },
+            {
+                phrase: "FUNICULAR",
+                explanation: "A special train that goes up a mountain.",
+                context: "We will take the **funicular** to the top of the hill.",
+                // Cable car / mountain train
+                iconPath: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8m0 8h2m-2 0h-2m-2 2h4M10 10l2-2 2 2m-2-2v-4"
+            }
+        ];
+
+
+        let currentIndex = 0;
+
+        const phraseText = document.getElementById('phrase-text');
+        const explanationText = document.getElementById('explanation-text');
+        const contextSentence = document.getElementById('context-sentence');
+        const mainIcon = document.getElementById('main-icon');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const questionCount = document.getElementById('question-count'); // Get new element
+        
+        // Get a list of unique phrases for distractors
+        const uniquePhrases = [...new Set(phrases.map(p => p.phrase))];
+
+        // Function to shuffle an array
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Function to select 3 random distractors and the correct answer
+        function generateOptions(correctPhrase) {
+            // Filter out the correct phrase
+            let distractors = uniquePhrases.filter(p => p !== correctPhrase);
+            
+            // Shuffle and take the first 3 distractors
+            shuffleArray(distractors);
+            distractors = distractors.slice(0, 3);
+            
+            // Combine with the correct answer
+            let options = [...distractors, correctPhrase];
+            
+            // Ensure we have exactly 4 options by padding if the unique list is short
+            while (options.length < 4) {
+                // Safely pad with the first distractor, checking if distractors exists
+                if (distractors.length > 0) {
+                    options.push(distractors[0]); 
+                } else {
+                    // Fallback if there are < 4 unique phrases in total (highly unlikely here)
+                    options.push("Error Placeholder"); 
+                }
+            }
+
+            // Final shuffle to randomize button position
+            shuffleArray(options);
+            return options;
+        }
+
+        function handleAnswer(selectedButton, selectedPhrase, correctPhrase) {
+            // Disable all options after selection
+            Array.from(optionsContainer.children).forEach(btn => btn.disabled = true);
+
+            if (selectedPhrase === correctPhrase) {
+                feedbackMessage.textContent = "Correct! Well done.";
+                // Correct color uses soft emerald
+                feedbackMessage.classList.remove('text-rose-600'); 
+                feedbackMessage.classList.add('text-emerald-600');
+                selectedButton.classList.remove('bg-white', 'hover:bg-sky-100'); // Reverted to sky here
+                selectedButton.classList.add('bg-emerald-100', 'border-4', 'border-emerald-600'); 
+                
+                // Show the correct phrase in the context gap
+                const item = phrases[currentIndex];
+                contextSentence.innerHTML = item.context.replace(/\*\*(.*?)\*\*/g, '<strong class="text-emerald-700">$1</strong>'); 
+                
+                // Automatically move to the next card after a short delay
+                setTimeout(() => {
+                    if (currentIndex < phrases.length - 1) {
+                        currentIndex++;
+                    } else {
+                        // Loop back to the start or show a completion message
+                        feedbackMessage.textContent = "Quiz finished! Resetting...";
+                        currentIndex = 0;
+                    }
+                    renderContent();
+                }, 1500);
+
+            } else {
+                feedbackMessage.textContent = "Incorrect. Click Next to continue.";
+                // Incorrect color uses soft rose
+                feedbackMessage.classList.remove('text-emerald-600'); 
+                feedbackMessage.classList.add('text-rose-600');
+                selectedButton.classList.remove('bg-white', 'hover:bg-sky-100'); // Reverted to sky here
+                selectedButton.classList.add('bg-rose-100', 'border-4', 'border-rose-600'); 
+                
+                // Highlight the correct answer briefly
+                Array.from(optionsContainer.children).forEach(btn => {
+                    if (btn.dataset.phrase === correctPhrase) {
+                        btn.classList.add('bg-emerald-300', 'border-4', 'border-emerald-600'); 
+                    }
+                });
+                
+                // Enable Next button for manual skip
+                nextBtn.disabled = false;
+            }
+        }
+
+
+        // Function to render the current content
+        function renderContent() {
+            const item = phrases[currentIndex];
+            const correctPhrase = item.phrase;
+            
+            // Reset state
+            feedbackMessage.textContent = '';
+            feedbackMessage.classList.remove('text-emerald-600', 'text-rose-600');
+            optionsContainer.innerHTML = ''; // Clear old options
+            
+            // Set question count
+            questionCount.textContent = `Question ${currentIndex + 1} of ${phrases.length}`;
+
+            // Set simplified instruction
+            phraseText.textContent = `Which phrase completes the sentence?`;
+            
+            explanationText.textContent = item.explanation;
+            
+            // Create the gap in the context: Color reverted to a stronger sky blue
+            contextSentence.innerHTML = item.context.replace(
+                /\*\*(.*?)\*\*/g, 
+                '<span class="text-sky-700 font-bold underline px-4">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>'
+            ); 
+
+            // Generate and display options
+            const options = generateOptions(correctPhrase);
+
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.dataset.phrase = option;
+                // Updated hover state for options to soft sky blue
+                button.className = "py-3 px-3 bg-white border border-gray-300 hover:bg-sky-100 text-gray-800 font-semibold rounded-xl button-primary transition duration-150 ease-in-out text-sm text-center shadow-md whitespace-normal";
+                
+                button.addEventListener('click', () => {
+                    handleAnswer(button, option, correctPhrase);
+                });
+                optionsContainer.appendChild(button);
+            });
+
+            // Update the SVG graphic
+            mainIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="${item.iconPath}"/>`;
+
+            // Update navigation button states
+            prevBtn.disabled = currentIndex === 0;
+            // Next is disabled by default unless they answer incorrectly
+            nextBtn.disabled = true; 
+
+            // Add a small animation effect
+            const container = document.getElementById('graphic-area');
+            container.classList.remove('animate-fade');
+            void container.offsetWidth; // Trigger reflow
+            container.classList.add('animate-fade');
+        }
+
+        // Event Listeners
+        nextBtn.addEventListener('click', () => {
+            if (currentIndex < phrases.length - 1) {
+                currentIndex++;
+            } else {
+                // If the quiz is finished, loop back to start
+                currentIndex = 0; 
+            }
+            renderContent();
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderContent();
+            }
+        });
+
+
+        // Initialize App
+        initializeAndAuthenticate().then(() => {
+            renderContent();
+        });
+
+    </script>
+    <script>
+        // Custom CSS Animation Keyframe (Can't use @layer in simple script tag)
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fade {
+                from { opacity: 0.5; transform: scale(0.98); }
+                to { opacity: 1; transform: scale(1); }
+            }
+            .animate-fade {
+                animation: fade 0.3s ease-out;
+            }
+            /* Ensure button text wraps correctly for long phrases */
+            #options-container button {
+                white-space: normal;
+                line-height: 1.25;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
